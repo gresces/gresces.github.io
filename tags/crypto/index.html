@@ -19,73 +19,57 @@
 
 </head>
 
-<body id="main-container" class="grid-container">
+<body>
 
-  <a href="/" id="header-icon">
-    <div class="outline no-select" style="height: 100%;display: grid; place-items: center;">
-    <h1 style="margin: 0; text-align: center;">Gresces</h1>
-</div>
-  </a>
+  <header class="site-header no-select">
+    <a href="/" id="header-icon" aria-label="Gresces">
+      <span class="site-title">Gresces</span>
+    </a>
 
-  <div class="header-menu outline no-select">
-    
-  <nav style="height:100%; display:grid;">
+    <div class="header-menu">
+      
+  <nav>
     <ul id="menu-list">
-    
-      <a class="menu-list-li center-align" href="/posts/">Posts</a>
-    
-    
-      <a class="menu-list-li center-align" href="/tags/">Tags</a>
-    
+    <li>
+      <a class="menu-list-li" href="/posts/">Posts</a>
+    </li>
+    <li>
+      <a class="menu-list-li" href="/tags/">Tags</a>
+    </li>
     </ul>
   </nav>
 
-  </div>
+    </div>
 
-  <div class="header-control outline no-select">
-    <button id="theme-toggle">
+    <div class="header-control">
+      <button id="theme-toggle">
   <span id="theme-icon">[dark]</span>
 </button>
-  </div>
-
-  <div class="main outline">
-    
-<div id="tag-container" class="grid-container">
-  <div id="tag-container-title" class="outline">
-    <h1 class="center-align">Crypto</h1>
-    
-  </div>
-  <div id="tag-container-list" class="outline">
-    <ul>
-      
-      <a href="/posts/technical-analysis-ma/"><li>技术分析指标-#1 MA</li></a>
-      
-    </ul>
-  </div>
-</div>
-
-  </div>
-
-  
-    <div class="right-main">
-      <nav id="TableOfContents"></nav>
     </div>
-  
+  </header>
 
-  <div class="left-footer outline">
-
-  </div>
-
-  <div class="footer outline">
+  <main class="main">
     
-    <p style="text-align: center;">© 2025 gresces.github.io</p>
 
+<section id="tags-container" class="no-select">
+  <header id="tags-container-title">
+    <h1>Crypto</h1>
+    
+  </header>
 
+  <div id="tags-container-list">
+    
   </div>
+</section>
 
-  <div class="right-footer outline">
+  </main>
 
-  </div>
+  <footer class="footer">
+    
+    <p style="text-align: center;">© 2026 gresces.github.io</p>
+
+
+  </footer>
 
 </body>
 

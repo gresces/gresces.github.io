@@ -42,64 +42,44 @@
 
 </head>
 
-<body id="main-container" class="grid-container">
+<body>
 
-  <a href="/" id="header-icon">
-    <div class="outline no-select" style="height: 100%;display: grid; place-items: center;">
-    <h1 style="margin: 0; text-align: center;">Gresces</h1>
-</div>
-  </a>
+  <header class="site-header no-select">
+    <a href="/" id="header-icon" aria-label="Gresces">
+      <span class="site-title">Gresces</span>
+    </a>
 
-  <div class="header-menu outline no-select">
-    
-  <nav style="height:100%; display:grid;">
+    <div class="header-menu">
+      
+  <nav>
     <ul id="menu-list">
-    
-      <a class="menu-list-li center-align" aria-current="true" class="ancestor" href="/posts/">Posts</a>
-    
-    
-      <a class="menu-list-li center-align" href="/tags/">Tags</a>
-    
+    <li>
+      <a class="menu-list-li ancestor" aria-current="true" href="/posts/">Posts</a>
+    </li>
+    <li>
+      <a class="menu-list-li" href="/tags/">Tags</a>
+    </li>
     </ul>
   </nav>
 
-  </div>
-
-  <div class="header-control outline no-select">
-    <button id="theme-toggle">
-  <span id="theme-icon">[dark]</span>
-</button>
-  </div>
-
-  <div class="main outline">
-    
-
-  <div class="grid-container single-container">
-
-    <div class="single-title-container grid-container outline">
-
-      <div class="single-title-container-title center-align">
-        <h1 class="char-limit">技术分析指标-#1 MA</h1>
-      </div>      
-
-      <div class="single-title-container-date">
-        <span class="date">
-          
-          
-          <time datetime="2025-08-06T23:52:37&#43;08:00">August 6, 2025</time>
-        </span>
-      </div>
-
-      <div class="single-title-container-author">
-        <span class="author">
-          
-            Guo Yangfan
-          
-        </span>
-      </div>
     </div>
 
-    <div class="single-content outline">
+    <div class="header-control">
+      <button id="theme-toggle">
+  <span id="theme-icon">[dark]</span>
+</button>
+    </div>
+  </header>
+
+  <main class="main">
+    
+
+  <article class="single-container">
+    <header class="single-title-container">
+      <h1>技术分析指标-#1 MA</h1>
+    </header>
+
+    <div class="single-content">
       <p>指标是一些对于已有市场数据的处理，因此不能表明未来的市场行情，仅能作为一个用于判断将来可能的趋势的判据，具体操作时需要自行研判行情。
 本文介绍MA指标，以及衍生的EMA等指标，并介绍其常见的用法（金叉、死叉）。</p>
 <h2 id="信号处理中的指标">信号处理中的指标</h2>
@@ -186,60 +166,16 @@ $$x_{EMA}[n] = \alpha \cdot x[n]+(1−\alpha)\cdot x_{EMA}​[n−1]$$</p>
 <h2 id="总结">总结</h2>
 <p>本文中介绍了MA家族的三个技术指标：SMA、EMA、WMA的数学表示和信号处理原理，之后简单介绍了在技术分析中的简单应用，即金叉及死叉。三者在使用时需要注意滞后性和非预测性。</p>
     </div>
+  </article>
 
-    <div class="single-tags">
-      
-  <div>
-    Tags:
-        <a href="/tags/crypto/">[Crypto]</a>
-        <a href="/tags/technical-analysis/">[Technical-Analysis]</a>
-  </div>
+  </main>
 
-
-    </div>
-  </div>
-
-  </div>
-
-  
-    <div class="right-main">
-      <nav id="TableOfContents">
-  <ul>
-    <li><a href="#信号处理中的指标">信号处理中的指标</a>
-      <ul>
-        <li><a href="#ma通用模型">MA通用模型</a></li>
-        <li><a href="#sma简单移动平均">SMA简单移动平均</a></li>
-        <li><a href="#ema指数移动平均">EMA指数移动平均</a></li>
-        <li><a href="#wma加权移动平均">WMA加权移动平均</a></li>
-        <li><a href="#小结">小结</a></li>
-      </ul>
-    </li>
-    <li><a href="#技术分析应用">技术分析应用</a>
-      <ul>
-        <li><a href="#金叉死叉">金叉/死叉</a></li>
-        <li><a href="#macd">MACD</a></li>
-      </ul>
-    </li>
-    <li><a href="#总结">总结</a></li>
-  </ul>
-</nav>
-    </div>
-  
-
-  <div class="left-footer outline">
-
-  </div>
-
-  <div class="footer outline">
+  <footer class="footer">
     
-    <p style="text-align: center;">© 2025 Guo Yangfan | gresces.github.io</p>
+    <p style="text-align: center;">© 2026 Guo Yangfan | gresces.github.io</p>
 
 
-  </div>
-
-  <div class="right-footer outline">
-
-  </div>
+  </footer>
 
 </body>
 

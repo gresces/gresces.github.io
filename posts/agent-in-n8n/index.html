@@ -19,64 +19,44 @@
 
 </head>
 
-<body id="main-container" class="grid-container">
+<body>
 
-  <a href="/" id="header-icon">
-    <div class="outline no-select" style="height: 100%;display: grid; place-items: center;">
-    <h1 style="margin: 0; text-align: center;">Gresces</h1>
-</div>
-  </a>
+  <header class="site-header no-select">
+    <a href="/" id="header-icon" aria-label="Gresces">
+      <span class="site-title">Gresces</span>
+    </a>
 
-  <div class="header-menu outline no-select">
-    
-  <nav style="height:100%; display:grid;">
+    <div class="header-menu">
+      
+  <nav>
     <ul id="menu-list">
-    
-      <a class="menu-list-li center-align" aria-current="true" class="ancestor" href="/posts/">Posts</a>
-    
-    
-      <a class="menu-list-li center-align" href="/tags/">Tags</a>
-    
+    <li>
+      <a class="menu-list-li ancestor" aria-current="true" href="/posts/">Posts</a>
+    </li>
+    <li>
+      <a class="menu-list-li" href="/tags/">Tags</a>
+    </li>
     </ul>
   </nav>
 
-  </div>
-
-  <div class="header-control outline no-select">
-    <button id="theme-toggle">
-  <span id="theme-icon">[dark]</span>
-</button>
-  </div>
-
-  <div class="main outline">
-    
-
-  <div class="grid-container single-container">
-
-    <div class="single-title-container grid-container outline">
-
-      <div class="single-title-container-title center-align">
-        <h1 class="char-limit">基于n8n的MCP实用构建</h1>
-      </div>      
-
-      <div class="single-title-container-date">
-        <span class="date">
-          
-          
-          <time datetime="2025-06-11T00:28:22&#43;08:00">June 11, 2025</time>
-        </span>
-      </div>
-
-      <div class="single-title-container-author">
-        <span class="author">
-          
-            Guo Yangfan
-          
-        </span>
-      </div>
     </div>
 
-    <div class="single-content outline">
+    <div class="header-control">
+      <button id="theme-toggle">
+  <span id="theme-icon">[dark]</span>
+</button>
+    </div>
+  </header>
+
+  <main class="main">
+    
+
+  <article class="single-container">
+    <header class="single-title-container">
+      <h1>基于n8n的MCP实用构建</h1>
+    </header>
+
+    <div class="single-content">
       <p>本文提供：</p>
 <ul>
 <li>在n8n中构建一个agent工作流</li>
@@ -258,14 +238,14 @@
 <p>MCP提供了很多个语言的SDK，这里选择Python，别问我为啥，我也不知道为啥啊！！！</p>
 <h3 id="31-环境配置">3.1 环境配置</h3>
 <p>用uv管理环境就OK，主要用到的是mcp包</p>
-<div class="md-codeblock outline">
+<div class="md-codeblock">
 
 
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-shell" data-lang="shell"><span class="line"><span class="cl">uv add mcp</span></span></code></pre></div>
 </div>
 <h3 id="32-开发简单的server">3.2 开发简单的Server</h3>
 <p>之后写个这样的简单server脚本：</p>
-<div class="md-codeblock outline">
+<div class="md-codeblock">
 
 
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="cl"><span class="c1"># server.py</span>
@@ -320,7 +300,7 @@
 
 </p>
 <p>首先将MCP Server运行起来</p>
-<div class="md-codeblock outline">
+<div class="md-codeblock">
 
 
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-shell" data-lang="shell"><span class="line"><span class="cl">uv run server.py</span></span></code></pre></div>
@@ -393,66 +373,16 @@
 <li><a href="https://docs.n8n.io/">n8n Docs</a></li>
 </ol>
     </div>
+  </article>
 
-    <div class="single-tags">
-      
-  <div>
-    Tags:
-        <a href="/tags/agent/">[Agent]</a>
-        <a href="/tags/mcp/">[Mcp]</a>
-        <a href="/tags/n8n/">[N8n]</a>
-  </div>
+  </main>
 
-
-    </div>
-  </div>
-
-  </div>
-
-  
-    <div class="right-main">
-      <nav id="TableOfContents">
-  <ul>
-    <li><a href="#0-背景">0. 背景</a></li>
-    <li><a href="#1-在n8n中构建一个agent工作流">1. 在n8n中构建一个agent工作流</a>
-      <ul>
-        <li><a href="#11-创建一个工作流">1.1 创建一个工作流</a></li>
-        <li><a href="#12-创建agent">1.2 创建agent</a></li>
-      </ul>
-    </li>
-    <li><a href="#2-在n8n中添加自定义mcp-client">2. 在n8n中添加自定义mcp client</a>
-      <ul>
-        <li><a href="#添加mcp-client节点">添加mcp client节点</a></li>
-      </ul>
-    </li>
-    <li><a href="#3-使用python构建mcp-server并在n8n工作流中连接">3. 使用python构建mcp server并在n8n工作流中连接</a>
-      <ul>
-        <li><a href="#31-环境配置">3.1 环境配置</a></li>
-        <li><a href="#32-开发简单的server">3.2 开发简单的Server</a></li>
-        <li><a href="#33-测试一下">3.3 测试一下</a></li>
-        <li><a href="#34-使用n8n中的client连接它">3.4 使用n8n中的Client连接它</a></li>
-        <li><a href="#35-使用这个server">3.5 使用这个Server</a></li>
-      </ul>
-    </li>
-  </ul>
-</nav>
-    </div>
-  
-
-  <div class="left-footer outline">
-
-  </div>
-
-  <div class="footer outline">
+  <footer class="footer">
     
-    <p style="text-align: center;">© 2025 Guo Yangfan | gresces.github.io</p>
+    <p style="text-align: center;">© 2026 Guo Yangfan | gresces.github.io</p>
 
 
-  </div>
-
-  <div class="right-footer outline">
-
-  </div>
+  </footer>
 
 </body>
 

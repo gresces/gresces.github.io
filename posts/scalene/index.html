@@ -19,64 +19,44 @@
 
 </head>
 
-<body id="main-container" class="grid-container">
+<body>
 
-  <a href="/" id="header-icon">
-    <div class="outline no-select" style="height: 100%;display: grid; place-items: center;">
-    <h1 style="margin: 0; text-align: center;">Gresces</h1>
-</div>
-  </a>
+  <header class="site-header no-select">
+    <a href="/" id="header-icon" aria-label="Gresces">
+      <span class="site-title">Gresces</span>
+    </a>
 
-  <div class="header-menu outline no-select">
-    
-  <nav style="height:100%; display:grid;">
+    <div class="header-menu">
+      
+  <nav>
     <ul id="menu-list">
-    
-      <a class="menu-list-li center-align" aria-current="true" class="ancestor" href="/posts/">Posts</a>
-    
-    
-      <a class="menu-list-li center-align" href="/tags/">Tags</a>
-    
+    <li>
+      <a class="menu-list-li ancestor" aria-current="true" href="/posts/">Posts</a>
+    </li>
+    <li>
+      <a class="menu-list-li" href="/tags/">Tags</a>
+    </li>
     </ul>
   </nav>
 
-  </div>
-
-  <div class="header-control outline no-select">
-    <button id="theme-toggle">
-  <span id="theme-icon">[dark]</span>
-</button>
-  </div>
-
-  <div class="main outline">
-    
-
-  <div class="grid-container single-container">
-
-    <div class="single-title-container grid-container outline">
-
-      <div class="single-title-container-title center-align">
-        <h1 class="char-limit">Scalene: Python分析器</h1>
-      </div>      
-
-      <div class="single-title-container-date">
-        <span class="date">
-          
-          
-          <time datetime="2025-06-12T21:49:26&#43;08:00">June 12, 2025</time>
-        </span>
-      </div>
-
-      <div class="single-title-container-author">
-        <span class="author">
-          
-            Guo Yangfan
-          
-        </span>
-      </div>
     </div>
 
-    <div class="single-content outline">
+    <div class="header-control">
+      <button id="theme-toggle">
+  <span id="theme-icon">[dark]</span>
+</button>
+    </div>
+  </header>
+
+  <main class="main">
+    
+
+  <article class="single-container">
+    <header class="single-title-container">
+      <h1>Scalene: Python分析器</h1>
+    </header>
+
+    <div class="single-content">
       <p>本文介绍一下SCALENE的实现原理。SCALENE是一个专门为Python设计的分析器，能够同时分析CPU时间、内存使用情况和GPU使用情况，并提供细粒度(行粒度)的性能信息。</p>
 <p>总之，按照文章的说明，它比之前的分析器都NB。</p>
 <p>文章：<a href="https://www.usenix.org/conference/osdi23/presentation/berger">OSDI 2023: Triangulating Python Performance Issues with Scalene</a></p>
@@ -149,54 +129,16 @@
 <li><a href="https://zhuanlan.zhihu.com/p/642939534">OSDI 2023论文评述 Day1</a></li>
 </ol>
     </div>
+  </article>
 
-    <div class="single-tags">
-      
-  <div>
-    Tags:
-        <a href="/tags/software/">[Software]</a>
-        <a href="/tags/python/">[Python]</a>
-        <a href="/tags/tool/">[Tool]</a>
-        <a href="/tags/osdi/">[Osdi]</a>
-  </div>
+  </main>
 
-
-    </div>
-  </div>
-
-  </div>
-
-  
-    <div class="right-main">
-      <nav id="TableOfContents">
-  <ul>
-    <li>
-      <ul>
-        <li><a href="#cpu-分析">CPU 分析</a></li>
-        <li><a href="#内存分析">内存分析</a></li>
-        <li><a href="#gpu-分析">GPU 分析</a></li>
-        <li><a href="#总结">总结</a></li>
-      </ul>
-    </li>
-  </ul>
-</nav>
-    </div>
-  
-
-  <div class="left-footer outline">
-
-  </div>
-
-  <div class="footer outline">
+  <footer class="footer">
     
-    <p style="text-align: center;">© 2025 Guo Yangfan | gresces.github.io</p>
+    <p style="text-align: center;">© 2026 Guo Yangfan | gresces.github.io</p>
 
 
-  </div>
-
-  <div class="right-footer outline">
-
-  </div>
+  </footer>
 
 </body>
 
