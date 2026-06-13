@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh-cn" dir="ltr">
+
+<head>
+  <meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>
+    
+        用 C ABI 编写可动态加载的 C&#43;&#43; 插件 :: Gresces
+    
+</title>
+
+      <link rel="stylesheet" href="/css/main.min.css" integrity="" crossorigin="anonymous">
+
+
+      <script src="/js/main.js" integrity="" crossorigin="anonymous"></script>
+
+
+
+</head>
+
+<body>
+
+  <header class="site-header no-select">
+    <a href="/" id="header-icon" aria-label="Gresces">
+      <span class="site-title">Gresces</span>
+    </a>
+
+    <div class="header-menu">
+      
+  <nav>
+    <ul id="menu-list">
+    <li>
+      <a class="menu-list-li ancestor" aria-current="true" href="/posts/">Posts</a>
+    </li>
+    <li>
+      <a class="menu-list-li" href="/tags/">Tags</a>
+    </li>
+    </ul>
+  </nav>
+
+    </div>
+
+    <div class="header-control">
+      <button id="theme-toggle">
+  <span id="theme-icon">[dark]</span>
+</button>
+    </div>
+  </header>
+
+  <main class="main">
+    
+
+  <article class="single-container">
+    <header class="single-title-container">
+      <h1>用 C ABI 编写可动态加载的 C&#43;&#43; 插件</h1>
+    </header>
+
+    <div class="single-content">
+      <p>C++ 插件系统最容易踩坑的地方不在 <code>dlopen</code> 或 <code>LoadLibrary</code> 本身，而在动态库边界上：C++ 名字改编、编译器 ABI、对象析构位置、动态库卸载顺序都会影响稳定性。一个实用的做法是把动态库边界压缩成一小组 C ABI 函数，业务接口仍然留在 C++ 里。</p>
+<h3 id="基本思路">基本思路</h3>
+<p>宿主程序和插件之间只约定两层接口：</p>
+<ol>
+<li><strong>C++ 抽象接口</strong>：宿主拿到插件对象后，通过虚函数调用插件能力。</li>
+<li><strong>C ABI 导出函数</strong>：宿主只通过固定符号创建、销毁对象，并读取必要元信息。</li>
+</ol>
+<p>不要直接从宿主里调用插件的 C++ 构造函数，也不要要求宿主 <code>delete</code> 插件对象。对象应当在哪里创建，就在哪里销毁。</p>
+<h3 id="定义插件接口">定义插件接口</h3>
+<p>先把宿主需要调用的能力写成一个稳定的 C++ 抽象基类：</p>
+<div class="md-codeblock">
+
+
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-cpp" data-lang="cpp"><span class="line"><span class="cl"><span class="cp">#pragma once
+</span></span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;cstdint&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="kr">inline</span> <span class="k">constexpr</span> <span class="n">std</span><span class="o">::</span><span class="kt">uint32_t</span> <span class="n">PluginAbiVersion</span> <span class="o">=</span> <span class="mi">1</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">class</span> <span class="nc">Plugin</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="k">public</span><span class="o">:</span>
+</span></span><span class="line"><span class="cl">    <span class="k">virtual</span> <span class="o">~</span><span class="n">Plugin</span><span class="p">()</span> <span class="o">=</span> <span class="k">default</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">    <span class="k">virtual</span> <span class="k">const</span> <span class="kt">char</span><span class="o">*</span> <span class="nf">name</span><span class="p">()</span> <span class="k">const</span> <span class="o">=</span> <span class="mi">0</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="k">virtual</span> <span class="kt">void</span> <span class="nf">start</span><span class="p">()</span> <span class="o">=</span> <span class="mi">0</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="k">virtual</span> <span class="kt">void</span> <span class="nf">stop</span><span class="p">()</span> <span class="o">=</span> <span class="mi">0</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl"><span class="p">};</span></span></span></code></pre></div>
+</div>
+<p>这份头文件需要同时给宿主和插件使用。只要这个接口发生 ABI 不兼容变化，例如增加纯虚函数、修改参数类型、改变对象所有权规则，就应当提升 <code>PluginAbiVersion</code>。</p>
+<h3 id="固定导出的-c-abi">固定导出的 C ABI</h3>
+<p>动态库只导出一组简单函数：</p>
+<div class="md-codeblock">
+
+
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-cpp" data-lang="cpp"><span class="line"><span class="cl"><span class="k">extern</span> <span class="s">&#34;C&#34;</span> <span class="n">std</span><span class="o">::</span><span class="kt">uint32_t</span> <span class="n">pluginAbiVersion</span><span class="p">();</span>
+</span></span><span class="line"><span class="cl"><span class="k">extern</span> <span class="s">&#34;C&#34;</span> <span class="n">Plugin</span><span class="o">*</span> <span class="n">createPlugin</span><span class="p">();</span>
+</span></span><span class="line"><span class="cl"><span class="k">extern</span> <span class="s">&#34;C&#34;</span> <span class="kt">void</span> <span class="n">destroyPlugin</span><span class="p">(</span><span class="n">Plugin</span><span class="o">*</span> <span class="n">plugin</span><span class="p">);</span></span></span></code></pre></div>
+</div>
+<p>为了兼容 Windows 和 POSIX，可以定义一个导出宏：</p>
+<div class="md-codeblock">
+
+
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-cpp" data-lang="cpp"><span class="line"><span class="cl"><span class="cp">#if defined(_WIN32)
+</span></span></span><span class="line"><span class="cl"><span class="cp">#define PLUGIN_EXPORT extern &#34;C&#34; __declspec(dllexport)
+</span></span></span><span class="line"><span class="cl"><span class="cp">#else
+</span></span></span><span class="line"><span class="cl"><span class="cp">#define PLUGIN_EXPORT extern &#34;C&#34; __attribute__((visibility(&#34;default&#34;)))
+</span></span></span><span class="line"><span class="cl"><span class="cp">#endif</span></span></span></code></pre></div>
+</div>
+<p><code>extern &quot;C&quot;</code> 的作用是禁止 C++ name mangling。这样宿主可以稳定地用 <code>&quot;createPlugin&quot;</code> 这样的字符串查找符号，而不是依赖编译器生成的 C++ 符号名。</p>
+<h3 id="编写插件动态库">编写插件动态库</h3>
+<p>插件内部可以正常写 C++ 类：</p>
+<div class="md-codeblock">
+
+
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-cpp" data-lang="cpp"><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&#34;plugin_api.hpp&#34;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&#34;plugin_export.hpp&#34;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;iostream&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">class</span> <span class="nc">HelloPlugin</span> <span class="k">final</span> <span class="o">:</span> <span class="k">public</span> <span class="n">Plugin</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="k">public</span><span class="o">:</span>
+</span></span><span class="line"><span class="cl">    <span class="k">const</span> <span class="kt">char</span><span class="o">*</span> <span class="n">name</span><span class="p">()</span> <span class="k">const</span> <span class="k">override</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="k">return</span> <span class="s">&#34;hello&#34;</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">    <span class="kt">void</span> <span class="nf">start</span><span class="p">()</span> <span class="k">override</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="n">std</span><span class="o">::</span><span class="n">cout</span> <span class="o">&lt;&lt;</span> <span class="s">&#34;hello plugin started</span><span class="se">\n</span><span class="s">&#34;</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">    <span class="kt">void</span> <span class="nf">stop</span><span class="p">()</span> <span class="k">override</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="n">std</span><span class="o">::</span><span class="n">cout</span> <span class="o">&lt;&lt;</span> <span class="s">&#34;hello plugin stopped</span><span class="se">\n</span><span class="s">&#34;</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl"><span class="p">};</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="n">PLUGIN_EXPORT</span> <span class="n">std</span><span class="o">::</span><span class="kt">uint32_t</span> <span class="n">pluginAbiVersion</span><span class="p">()</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="k">return</span> <span class="n">PluginAbiVersion</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="n">PLUGIN_EXPORT</span> <span class="n">Plugin</span><span class="o">*</span> <span class="nf">createPlugin</span><span class="p">()</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="k">return</span> <span class="k">new</span> <span class="n">HelloPlugin</span><span class="p">();</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="n">PLUGIN_EXPORT</span> <span class="kt">void</span> <span class="nf">destroyPlugin</span><span class="p">(</span><span class="n">Plugin</span><span class="o">*</span> <span class="n">plugin</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="k">delete</span> <span class="n">plugin</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span></span></span></code></pre></div>
+</div>
+<p>这里最重要的是 <code>createPlugin</code> 和 <code>destroyPlugin</code> 成对出现。宿主不直接 <code>delete</code>，而是调用插件动态库导出的 <code>destroyPlugin</code>。这样可以避免跨模块分配器、析构函数代码位置和卸载顺序造成的问题。</p>
+<h3 id="宿主侧加载动态库">宿主侧加载动态库</h3>
+<p>POSIX 平台可以用 <code>dlopen</code> / <code>dlsym</code> / <code>dlclose</code>：</p>
+<div class="md-codeblock">
+
+
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-cpp" data-lang="cpp"><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&#34;plugin_api.hpp&#34;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;dlfcn.h&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;cstdint&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;stdexcept&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;string&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">using</span> <span class="n">AbiVersionFn</span> <span class="o">=</span> <span class="n">std</span><span class="o">::</span><span class="kt">uint32_t</span> <span class="p">(</span><span class="o">*</span><span class="p">)();</span>
+</span></span><span class="line"><span class="cl"><span class="k">using</span> <span class="n">CreatePluginFn</span> <span class="o">=</span> <span class="n">Plugin</span><span class="o">*</span> <span class="p">(</span><span class="o">*</span><span class="p">)();</span>
+</span></span><span class="line"><span class="cl"><span class="k">using</span> <span class="n">DestroyPluginFn</span> <span class="o">=</span> <span class="kt">void</span> <span class="p">(</span><span class="o">*</span><span class="p">)(</span><span class="n">Plugin</span><span class="o">*</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">template</span> <span class="o">&lt;</span><span class="k">typename</span> <span class="n">Fn</span><span class="o">&gt;</span>
+</span></span><span class="line"><span class="cl"><span class="n">Fn</span> <span class="n">loadSymbol</span><span class="p">(</span><span class="kt">void</span><span class="o">*</span> <span class="n">library</span><span class="p">,</span> <span class="k">const</span> <span class="kt">char</span><span class="o">*</span> <span class="n">name</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="n">dlerror</span><span class="p">();</span>
+</span></span><span class="line"><span class="cl">    <span class="kt">void</span><span class="o">*</span> <span class="n">symbol</span> <span class="o">=</span> <span class="n">dlsym</span><span class="p">(</span><span class="n">library</span><span class="p">,</span> <span class="n">name</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="k">const</span> <span class="kt">char</span><span class="o">*</span> <span class="n">error</span> <span class="o">=</span> <span class="n">dlerror</span><span class="p">();</span>
+</span></span><span class="line"><span class="cl">    <span class="k">if</span> <span class="p">(</span><span class="n">error</span> <span class="o">!=</span> <span class="k">nullptr</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="k">throw</span> <span class="n">std</span><span class="o">::</span><span class="n">runtime_error</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="p">(</span><span class="s">&#34;missing symbol: &#34;</span><span class="p">)</span> <span class="o">+</span> <span class="n">name</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">    <span class="k">return</span> <span class="k">reinterpret_cast</span><span class="o">&lt;</span><span class="n">Fn</span><span class="o">&gt;</span><span class="p">(</span><span class="n">symbol</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="kt">void</span><span class="o">*</span> <span class="n">library</span> <span class="o">=</span> <span class="n">dlopen</span><span class="p">(</span><span class="s">&#34;./libhello_plugin.so&#34;</span><span class="p">,</span> <span class="n">RTLD_NOW</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl"><span class="k">if</span> <span class="p">(</span><span class="n">library</span> <span class="o">==</span> <span class="k">nullptr</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="k">throw</span> <span class="n">std</span><span class="o">::</span><span class="n">runtime_error</span><span class="p">(</span><span class="n">dlerror</span><span class="p">());</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">auto</span> <span class="n">pluginAbiVersion</span> <span class="o">=</span> <span class="n">loadSymbol</span><span class="o">&lt;</span><span class="n">AbiVersionFn</span><span class="o">&gt;</span><span class="p">(</span><span class="n">library</span><span class="p">,</span> <span class="s">&#34;pluginAbiVersion&#34;</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl"><span class="k">auto</span> <span class="n">createPlugin</span> <span class="o">=</span> <span class="n">loadSymbol</span><span class="o">&lt;</span><span class="n">CreatePluginFn</span><span class="o">&gt;</span><span class="p">(</span><span class="n">library</span><span class="p">,</span> <span class="s">&#34;createPlugin&#34;</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl"><span class="k">auto</span> <span class="n">destroyPlugin</span> <span class="o">=</span> <span class="n">loadSymbol</span><span class="o">&lt;</span><span class="n">DestroyPluginFn</span><span class="o">&gt;</span><span class="p">(</span><span class="n">library</span><span class="p">,</span> <span class="s">&#34;destroyPlugin&#34;</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">if</span> <span class="p">(</span><span class="n">pluginAbiVersion</span><span class="p">()</span> <span class="o">!=</span> <span class="n">PluginAbiVersion</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="n">dlclose</span><span class="p">(</span><span class="n">library</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="k">throw</span> <span class="n">std</span><span class="o">::</span><span class="n">runtime_error</span><span class="p">(</span><span class="s">&#34;plugin ABI version mismatch&#34;</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="n">Plugin</span><span class="o">*</span> <span class="n">plugin</span> <span class="o">=</span> <span class="n">createPlugin</span><span class="p">();</span>
+</span></span><span class="line"><span class="cl"><span class="k">if</span> <span class="p">(</span><span class="n">plugin</span> <span class="o">==</span> <span class="k">nullptr</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="n">dlclose</span><span class="p">(</span><span class="n">library</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="k">throw</span> <span class="n">std</span><span class="o">::</span><span class="n">runtime_error</span><span class="p">(</span><span class="s">&#34;createPlugin returned nullptr&#34;</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span></span></span></code></pre></div>
+</div>
+<p>Windows 上对应的是 <code>LoadLibraryA</code>、<code>GetProcAddress</code> 和 <code>FreeLibrary</code>。符号查找的思路相同，只是系统 API 不一样。</p>
+<h3 id="用-raii-管住生命周期">用 RAII 管住生命周期</h3>
+<p>实际项目里不要让裸的动态库句柄和插件指针散落在代码里。可以把它们放进一个只可移动的 RAII 类型：</p>
+<div class="md-codeblock">
+
+
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-cpp" data-lang="cpp"><span class="line"><span class="cl"><span class="k">class</span> <span class="nc">LoadedPlugin</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="k">public</span><span class="o">:</span>
+</span></span><span class="line"><span class="cl">    <span class="n">LoadedPlugin</span><span class="p">(</span><span class="kt">void</span><span class="o">*</span> <span class="n">library</span><span class="p">,</span> <span class="n">Plugin</span><span class="o">*</span> <span class="n">plugin</span><span class="p">,</span> <span class="n">DestroyPluginFn</span> <span class="n">destroy</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">        <span class="o">:</span> <span class="n">library_</span><span class="p">(</span><span class="n">library</span><span class="p">),</span> <span class="n">plugin_</span><span class="p">(</span><span class="n">plugin</span><span class="p">),</span> <span class="n">destroy_</span><span class="p">(</span><span class="n">destroy</span><span class="p">)</span> <span class="p">{}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">    <span class="o">~</span><span class="n">LoadedPlugin</span><span class="p">()</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="n">reset</span><span class="p">();</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">    <span class="n">LoadedPlugin</span><span class="p">(</span><span class="k">const</span> <span class="n">LoadedPlugin</span><span class="o">&amp;</span><span class="p">)</span> <span class="o">=</span> <span class="k">delete</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="n">LoadedPlugin</span><span class="o">&amp;</span> <span class="k">operator</span><span class="o">=</span><span class="p">(</span><span class="k">const</span> <span class="n">LoadedPlugin</span><span class="o">&amp;</span><span class="p">)</span> <span class="o">=</span> <span class="k">delete</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">    <span class="n">LoadedPlugin</span><span class="p">(</span><span class="n">LoadedPlugin</span><span class="o">&amp;&amp;</span> <span class="n">other</span><span class="p">)</span> <span class="k">noexcept</span>
+</span></span><span class="line"><span class="cl">        <span class="o">:</span> <span class="n">library_</span><span class="p">(</span><span class="n">other</span><span class="p">.</span><span class="n">library_</span><span class="p">),</span>
+</span></span><span class="line"><span class="cl">          <span class="n">plugin_</span><span class="p">(</span><span class="n">other</span><span class="p">.</span><span class="n">plugin_</span><span class="p">),</span>
+</span></span><span class="line"><span class="cl">          <span class="n">destroy_</span><span class="p">(</span><span class="n">other</span><span class="p">.</span><span class="n">destroy_</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="n">other</span><span class="p">.</span><span class="n">library_</span> <span class="o">=</span> <span class="k">nullptr</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">        <span class="n">other</span><span class="p">.</span><span class="n">plugin_</span> <span class="o">=</span> <span class="k">nullptr</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">        <span class="n">other</span><span class="p">.</span><span class="n">destroy_</span> <span class="o">=</span> <span class="k">nullptr</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">    <span class="n">LoadedPlugin</span><span class="o">&amp;</span> <span class="k">operator</span><span class="o">=</span><span class="p">(</span><span class="n">LoadedPlugin</span><span class="o">&amp;&amp;</span> <span class="n">other</span><span class="p">)</span> <span class="k">noexcept</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="k">if</span> <span class="p">(</span><span class="k">this</span> <span class="o">!=</span> <span class="o">&amp;</span><span class="n">other</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">            <span class="n">reset</span><span class="p">();</span>
+</span></span><span class="line"><span class="cl">            <span class="n">library_</span> <span class="o">=</span> <span class="n">other</span><span class="p">.</span><span class="n">library_</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">            <span class="n">plugin_</span> <span class="o">=</span> <span class="n">other</span><span class="p">.</span><span class="n">plugin_</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">            <span class="n">destroy_</span> <span class="o">=</span> <span class="n">other</span><span class="p">.</span><span class="n">destroy_</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">            <span class="n">other</span><span class="p">.</span><span class="n">library_</span> <span class="o">=</span> <span class="k">nullptr</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">            <span class="n">other</span><span class="p">.</span><span class="n">plugin_</span> <span class="o">=</span> <span class="k">nullptr</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">            <span class="n">other</span><span class="p">.</span><span class="n">destroy_</span> <span class="o">=</span> <span class="k">nullptr</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">        <span class="p">}</span>
+</span></span><span class="line"><span class="cl">        <span class="k">return</span> <span class="o">*</span><span class="k">this</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">    <span class="n">Plugin</span><span class="o">&amp;</span> <span class="n">get</span><span class="p">()</span> <span class="k">const</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="k">return</span> <span class="o">*</span><span class="n">plugin_</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">  <span class="k">private</span><span class="o">:</span>
+</span></span><span class="line"><span class="cl">    <span class="kt">void</span> <span class="n">reset</span><span class="p">()</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="k">if</span> <span class="p">(</span><span class="n">plugin_</span> <span class="o">!=</span> <span class="k">nullptr</span> <span class="o">&amp;&amp;</span> <span class="n">destroy_</span> <span class="o">!=</span> <span class="k">nullptr</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">            <span class="n">destroy_</span><span class="p">(</span><span class="n">plugin_</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">            <span class="n">plugin_</span> <span class="o">=</span> <span class="k">nullptr</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">        <span class="p">}</span>
+</span></span><span class="line"><span class="cl">        <span class="k">if</span> <span class="p">(</span><span class="n">library_</span> <span class="o">!=</span> <span class="k">nullptr</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">            <span class="n">dlclose</span><span class="p">(</span><span class="n">library_</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">            <span class="n">library_</span> <span class="o">=</span> <span class="k">nullptr</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">        <span class="p">}</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">    <span class="kt">void</span><span class="o">*</span> <span class="n">library_</span> <span class="o">=</span> <span class="k">nullptr</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="n">Plugin</span><span class="o">*</span> <span class="n">plugin_</span> <span class="o">=</span> <span class="k">nullptr</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="n">DestroyPluginFn</span> <span class="n">destroy_</span> <span class="o">=</span> <span class="k">nullptr</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl"><span class="p">};</span></span></span></code></pre></div>
+</div>
+<p>析构顺序必须是先销毁插件对象，再关闭动态库。插件对象的虚表、析构函数和成员函数实现都在动态库里；如果先 <code>dlclose</code>，再析构对象，就可能跳到已经卸载的代码。</p>
+<h3 id="完整加载函数">完整加载函数</h3>
+<p>把加载、符号解析、ABI 校验和对象创建收束到一个函数里：</p>
+<div class="md-codeblock">
+
+
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-cpp" data-lang="cpp"><span class="line"><span class="cl"><span class="n">LoadedPlugin</span> <span class="nf">loadPlugin</span><span class="p">(</span><span class="k">const</span> <span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="o">&amp;</span> <span class="n">path</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="kt">void</span><span class="o">*</span> <span class="n">library</span> <span class="o">=</span> <span class="n">dlopen</span><span class="p">(</span><span class="n">path</span><span class="p">.</span><span class="n">c_str</span><span class="p">(),</span> <span class="n">RTLD_NOW</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="k">if</span> <span class="p">(</span><span class="n">library</span> <span class="o">==</span> <span class="k">nullptr</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="k">throw</span> <span class="n">std</span><span class="o">::</span><span class="n">runtime_error</span><span class="p">(</span><span class="n">dlerror</span><span class="p">());</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">    <span class="k">try</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="k">auto</span> <span class="n">pluginAbiVersion</span> <span class="o">=</span> <span class="n">loadSymbol</span><span class="o">&lt;</span><span class="n">AbiVersionFn</span><span class="o">&gt;</span><span class="p">(</span><span class="n">library</span><span class="p">,</span> <span class="s">&#34;pluginAbiVersion&#34;</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">        <span class="k">auto</span> <span class="n">createPlugin</span> <span class="o">=</span> <span class="n">loadSymbol</span><span class="o">&lt;</span><span class="n">CreatePluginFn</span><span class="o">&gt;</span><span class="p">(</span><span class="n">library</span><span class="p">,</span> <span class="s">&#34;createPlugin&#34;</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">        <span class="k">auto</span> <span class="n">destroyPlugin</span> <span class="o">=</span> <span class="n">loadSymbol</span><span class="o">&lt;</span><span class="n">DestroyPluginFn</span><span class="o">&gt;</span><span class="p">(</span><span class="n">library</span><span class="p">,</span> <span class="s">&#34;destroyPlugin&#34;</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">        <span class="k">if</span> <span class="p">(</span><span class="n">pluginAbiVersion</span><span class="p">()</span> <span class="o">!=</span> <span class="n">PluginAbiVersion</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">            <span class="k">throw</span> <span class="n">std</span><span class="o">::</span><span class="n">runtime_error</span><span class="p">(</span><span class="s">&#34;plugin ABI version mismatch&#34;</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">        <span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">        <span class="n">Plugin</span><span class="o">*</span> <span class="n">plugin</span> <span class="o">=</span> <span class="n">createPlugin</span><span class="p">();</span>
+</span></span><span class="line"><span class="cl">        <span class="k">if</span> <span class="p">(</span><span class="n">plugin</span> <span class="o">==</span> <span class="k">nullptr</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">            <span class="k">throw</span> <span class="n">std</span><span class="o">::</span><span class="n">runtime_error</span><span class="p">(</span><span class="s">&#34;createPlugin returned nullptr&#34;</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">        <span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">        <span class="k">return</span> <span class="n">LoadedPlugin</span><span class="p">(</span><span class="n">library</span><span class="p">,</span> <span class="n">plugin</span><span class="p">,</span> <span class="n">destroyPlugin</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span> <span class="k">catch</span> <span class="p">(...)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="n">dlclose</span><span class="p">(</span><span class="n">library</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">        <span class="k">throw</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span></span></span></code></pre></div>
+</div>
+<p>调用侧只需要处理 <code>LoadedPlugin</code>：</p>
+<div class="md-codeblock">
+
+
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-cpp" data-lang="cpp"><span class="line"><span class="cl"><span class="n">LoadedPlugin</span> <span class="n">plugin</span> <span class="o">=</span> <span class="n">loadPlugin</span><span class="p">(</span><span class="s">&#34;./libhello_plugin.so&#34;</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="n">plugin</span><span class="p">.</span><span class="n">get</span><span class="p">().</span><span class="n">start</span><span class="p">();</span>
+</span></span><span class="line"><span class="cl"><span class="n">plugin</span><span class="p">.</span><span class="n">get</span><span class="p">().</span><span class="n">stop</span><span class="p">();</span></span></span></code></pre></div>
+</div>
+<h3 id="编译示例">编译示例</h3>
+<p>Linux 下可以这样编译插件：</p>
+<div class="md-codeblock">
+
+
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-sh" data-lang="sh"><span class="line"><span class="cl">c++ -std<span class="o">=</span>c++20 -fPIC -shared hello_plugin.cpp -o libhello_plugin.so</span></span></code></pre></div>
+</div>
+<p>宿主程序需要链接动态加载库：</p>
+<div class="md-codeblock">
+
+
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-sh" data-lang="sh"><span class="line"><span class="cl">c++ -std<span class="o">=</span>c++20 main.cpp -ldl -o host</span></span></code></pre></div>
+</div>
+<p>如果希望默认隐藏其它 C++ 符号，只暴露 <code>PLUGIN_EXPORT</code> 标记的入口，可以给插件加上：</p>
+<div class="md-codeblock">
+
+
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-sh" data-lang="sh"><span class="line"><span class="cl">-fvisibility<span class="o">=</span>hidden</span></span></code></pre></div>
+</div>
+<p>这能减少无意导出的符号，也能让 ABI 边界更清楚。</p>
+<h3 id="需要注意的边界">需要注意的边界</h3>
+<h4 id="abi-版本只挡住显式不兼容">ABI 版本只挡住显式不兼容</h4>
+<p>整数版本号很简单，但也很粗。只要 <code>Plugin</code> 的虚函数布局、参数类型、异常边界或对象所有权规则变了，就需要提升版本。否则宿主可能成功加载插件，但后续调用已经不是同一份 ABI 约定。</p>
+<h4 id="不要跨边界传递复杂所有权">不要跨边界传递复杂所有权</h4>
+<p>尽量避免让宿主和插件互相释放对方分配的对象。简单指针可以传，但所有权要明确。字符串可以优先用 <code>const char*</code> 指向插件内部稳定存储，或者提供成对的创建/释放函数。</p>
+<h4 id="不要让异常跨动态库边界传播">不要让异常跨动态库边界传播</h4>
+<p>如果宿主和插件不是同一编译器、同一标准库、同一编译选项构建，跨边界传播 C++ 异常风险很高。更稳妥的做法是在 C ABI 函数内部捕获异常，返回空指针、错误码，或提供 <code>lastError()</code> 之类的错误查询接口。</p>
+<h4 id="卸载前停止插件">卸载前停止插件</h4>
+<p>如果插件启动了线程、注册了回调、打开了文件或持有外部资源，宿主应当先调用插件的 <code>stop()</code>，确认这些活动都结束，再销毁对象和卸载动态库。否则后台线程可能继续执行已经卸载的代码。</p>
+<h3 id="小结">小结</h3>
+<p>这种插件写法的核心是：</p>
+<blockquote>
+<p>用 C ABI 建立最小、稳定、可查找的动态库入口；用 C++ 虚函数表达插件能力；用插件自己的销毁函数释放插件对象；用 RAII 保证对象先销毁、动态库后卸载。</p>
+</blockquote>
+<p>它不依赖特定业务项目，也不要求把整个插件接口都改成 C。对单进程、同语言、需要动态扩展能力的 C++ 程序来说，这通常是复杂度和安全性之间比较平衡的一种方案。</p>
+    </div>
+  </article>
+
+  </main>
+
+  <footer class="footer">
+    
+    <p style="text-align: center;">© 2026 Guo Yangfan | gresces.github.io</p>
+
+
+  </footer>
+
+</body>
+
+</html>

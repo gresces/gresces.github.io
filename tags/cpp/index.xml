@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+	<channel>
+		<title>Cpp on Gresces</title>
+		<link>https://gresces.github.io/tags/cpp/</link>
+		<description>Recent content in Cpp on Gresces</description>
+		<generator>Hugo</generator>
+		<language>zh-cn</language>
+		
+		
+		
+			<copyright>gresces.github.io</copyright>
+		
+		
+			<lastBuildDate>Sat, 13 Jun 2026 22:33:03 +0800</lastBuildDate>
+		
+			<atom:link href="https://gresces.github.io/tags/cpp/index.xml" rel="self" type="application/rss+xml" />
+			<item>
+				<title>用 C ABI 编写可动态加载的 C&#43;&#43; 插件</title>
+				<link>https://gresces.github.io/posts/plugin-in-cpp/</link>
+				<pubDate>Sat, 13 Jun 2026 22:33:03 +0800</pubDate>
+				<guid>https://gresces.github.io/posts/plugin-in-cpp/</guid>
+				<description>&lt;p&gt;C++ 插件系统最容易踩坑的地方不在 &lt;code&gt;dlopen&lt;/code&gt; 或 &lt;code&gt;LoadLibrary&lt;/code&gt; 本身，而在动态库边界上：C++ 名字改编、编译器 ABI、对象析构位置、动态库卸载顺序都会影响稳定性。一个实用的做法是把动态库边界压缩成一小组 C ABI 函数，业务接口仍然留在 C++ 里。&lt;/p&gt;</description>
+			</item>
+	</channel>
+</rss>

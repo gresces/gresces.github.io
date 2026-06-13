@@ -60,6 +60,15 @@
   <div id="list-container-list">
     
       <article class="summary-link">
+        <a href="/posts/plugin-in-cpp/">
+          <h2>用 C ABI 编写可动态加载的 C&#43;&#43; 插件</h2>
+          <div>
+            <p>C++ 插件系统最容易踩坑的地方不在 <code>dlopen</code> 或 <code>LoadLibrary</code> 本身，而在动态库边界上：C++ 名字改编、编译器 ABI、对象析构位置、动态库卸载顺序都会影响稳定性。一个实用的做法是把动态库边界压缩成一小组 C ABI 函数，业务接口仍然留在 C++ 里。</p>
+          </div>
+        </a>
+      </article>
+    
+      <article class="summary-link">
         <a href="/posts/technical-analysis-ma/">
           <h2>技术分析指标-#1 MA</h2>
           <div>

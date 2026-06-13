@@ -12,9 +12,23 @@
 			<copyright>gresces.github.io</copyright>
 		
 		
-			<lastBuildDate>Wed, 06 Aug 2025 23:52:37 +0800</lastBuildDate>
+			<lastBuildDate>Sat, 13 Jun 2026 22:33:03 +0800</lastBuildDate>
 		
 			<atom:link href="https://gresces.github.io/tags/index.xml" rel="self" type="application/rss+xml" />
+			<item>
+				<title>Cpp</title>
+				<link>https://gresces.github.io/tags/cpp/</link>
+				<pubDate>Sat, 13 Jun 2026 22:33:03 +0800</pubDate>
+				<guid>https://gresces.github.io/tags/cpp/</guid>
+				<description></description>
+			</item>
+			<item>
+				<title>Software</title>
+				<link>https://gresces.github.io/tags/software/</link>
+				<pubDate>Sat, 13 Jun 2026 22:33:03 +0800</pubDate>
+				<guid>https://gresces.github.io/tags/software/</guid>
+				<description></description>
+			</item>
 			<item>
 				<title>Crypto</title>
 				<link>https://gresces.github.io/tags/crypto/</link>
@@ -34,13 +48,6 @@
 				<link>https://gresces.github.io/tags/container/</link>
 				<pubDate>Mon, 16 Jun 2025 18:41:43 +0800</pubDate>
 				<guid>https://gresces.github.io/tags/container/</guid>
-				<description></description>
-			</item>
-			<item>
-				<title>Software</title>
-				<link>https://gresces.github.io/tags/software/</link>
-				<pubDate>Mon, 16 Jun 2025 18:41:43 +0800</pubDate>
-				<guid>https://gresces.github.io/tags/software/</guid>
 				<description></description>
 			</item>
 			<item>
