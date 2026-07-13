@@ -12,9 +12,16 @@
 			<copyright>gresces.github.io</copyright>
 		
 		
-			<lastBuildDate>Sat, 13 Jun 2026 22:33:03 +0800</lastBuildDate>
+			<lastBuildDate>Wed, 01 Jul 2026 19:40:09 +0800</lastBuildDate>
 		
 			<atom:link href="https://gresces.github.io/tags/cpp/index.xml" rel="self" type="application/rss+xml" />
+			<item>
+				<title>从零构建Agent-#0 框架</title>
+				<link>https://gresces.github.io/posts/agent-from-scratch-0/</link>
+				<pubDate>Wed, 01 Jul 2026 19:40:09 +0800</pubDate>
+				<guid>https://gresces.github.io/posts/agent-from-scratch-0/</guid>
+				<description>&lt;p&gt;从零构建一个属于自己的 &lt;code&gt;Agent&lt;/code&gt; 是一个非常简单且有用的事情，它可以帮助你完成很多现有 Agent 无法做到的事情，例如同时执行 Agent 提示词和执行 shell 指令。&lt;/p&gt;</description>
+			</item>
 			<item>
 				<title>用 C ABI 编写可动态加载的 C&#43;&#43; 插件</title>
 				<link>https://gresces.github.io/posts/plugin-in-cpp/</link>
