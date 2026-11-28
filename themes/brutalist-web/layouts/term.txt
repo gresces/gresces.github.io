@@ -1,0 +1,11 @@
+{{- $home := site.Home.RelPermalink -}}
+{{- $from := strings.TrimPrefix $home .RelPermalink -}}
+{{- $depth := len (split (strings.TrimSuffix "/" $from) "/") -}}
+{{- $up := "" -}}
+{{- range seq $depth -}}{{- $up = printf "%s../" $up -}}{{- end -}}
+{{ .Title }} — ./
+
+{{ range .Pages }}{{ .Date.Format "2006-01-02" }}  {{ .Title }}
+{{ $up }}{{ strings.TrimPrefix $home .RelPermalink }}
+
+{{ end -}}

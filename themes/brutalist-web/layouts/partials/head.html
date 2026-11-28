@@ -1,0 +1,36 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{{- if .IsHome }}
+<title>{{ site.Title }}</title>
+{{- else }}
+<title>{{ .Title }} :: {{ site.Title }}</title>
+{{- end }}
+{{- $desc := .Description | default .Summary | default site.Params.description }}
+{{- with $desc }}
+<meta name="description" content="{{ . | plainify | truncate 160 }}">
+{{- end }}
+<link rel="icon" href="{{ "favicon.ico" | relURL }}">
+<script>
+  (() => {
+    try {
+      const saved = localStorage.getItem('theme');
+      const theme = saved === 'dark' || saved === 'light'
+        ? saved
+        : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.dataset.theme = theme;
+    } catch (_) {
+      document.documentElement.dataset.theme = 'light';
+    }
+  })();
+</script>
+{{- $css := resources.Get "css/main.css" | minify | fingerprint }}
+<link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">
+{{- with .OutputFormats.Get "txt" }}
+<link rel="alternate" type="text/plain" href="{{ .Permalink }}" title="Plain text">
+{{- end }}
+{{- if .Params.katex }}
+<link rel="stylesheet" href="{{ "/katex/katex.min.css" | relURL }}">
+<script defer src="{{ "/katex/katex.min.js" | relURL }}"></script>
+<script defer src="{{ "/katex/contrib/auto-render.min.js" | relURL }}"></script>
+{{ partial "katex.html" . }}
+{{- end }}

@@ -1,0 +1,28 @@
+{{ define "main" }}
+<article class="post">
+  <header class="post-header">
+    <h1>{{ .Title }}</h1>
+    <div class="post-meta">
+      <time datetime="{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}">{{ .Date.Format "2006-01-02" }}</time>
+      {{- with .GetTerms "tags" }}
+      <span class="post-tags">{{ range . }}<a class="tag" href="{{ .RelPermalink }}">{{ .LinkTitle }}</a>{{ end }}</span>
+      {{- end }}
+    </div>
+  </header>
+  {{ partial "toc.html" . }}
+  <div class="content">
+    {{ .Content }}
+  </div>
+  <footer class="post-footer">
+    <nav class="post-nav" aria-label="文章导航">
+      {{- with .PrevInSection }}
+      <a class="post-prev" href="{{ .RelPermalink }}"><span class="label">← 上一篇</span><span class="title">{{ .Title }}</span></a>
+      {{- end }}
+      {{- with .NextInSection }}
+      <a class="post-next" href="{{ .RelPermalink }}"><span class="label">下一篇 →</span><span class="title">{{ .Title }}</span></a>
+      {{- end }}
+    </nav>
+    <p class="back-link"><a href="{{ "/posts/" | relLangURL }}">← 返回文章列表</a></p>
+  </footer>
+</article>
+{{ end }}

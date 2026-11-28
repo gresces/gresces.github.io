@@ -1,0 +1,18 @@
+{{- $tags := .GetTerms "tags" -}}
+{{- $meta := printf "Title: %s\nDate: %s\nURL: %s\n" .Title (.Date.Format "2006-01-02") "./" -}}
+{{- with $tags -}}
+{{- $names := slice -}}
+{{- range . -}}
+{{- $names = $names | append .LinkTitle -}}
+{{- end -}}
+{{- $meta = printf "%sTags: %s\n" $meta (delimit $names ", ") -}}
+{{- end -}}
+{{- $home := site.Home.RelPermalink -}}
+{{- $from := strings.TrimPrefix $home .RelPermalink -}}
+{{- $depth := len (split (strings.TrimSuffix "/" $from) "/") -}}
+{{- $up := "" -}}
+{{- range seq $depth -}}{{- $up = printf "%s../" $up -}}{{- end -}}
+{{- $body := .RawContent -}}
+{{- $body = replaceRE `\]\(/` (printf "](%s" $up) $body -}}
+{{- $body = replaceRE `(src|href)="/` (printf "$1=\"%s" $up) $body -}}
+{{- printf "%s\n%s\n" $meta (trim $body "\r\n") -}}

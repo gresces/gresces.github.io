@@ -1,0 +1,53 @@
+baseURL = 'https://gresces.github.io/'
+title = 'Gresces'
+locale = 'zh-cn'
+defaultContentLanguage = 'zh-cn'
+hasCJKLanguage = true
+theme = 'brutalist-web'
+enableRobotsTXT = true
+copyright = '© 2026 Gresces'
+
+[params]
+  description = 'Gresces 的博客'
+  author = 'Gresces'
+
+[menus]
+  [[menus.main]]
+    name = 'Posts'
+    pageRef = '/posts'
+    weight = 10
+  [[menus.main]]
+    name = 'Tags'
+    pageRef = '/tags'
+    weight = 20
+
+[markup]
+  [markup.goldmark]
+    [markup.goldmark.renderer]
+      unsafe = true
+    [markup.goldmark.extensions]
+      typographer = false
+  [markup.highlight]
+    noClasses = false
+    lineNos = false
+  [markup.tableOfContents]
+    startLevel = 2
+    endLevel = 3
+    ordered = false
+
+[mediaTypes]
+  [mediaTypes."text/plain"]
+    suffixes = ['txt']
+
+[outputFormats.TXT]
+  mediaType = 'text/plain'
+  baseName = 'index'
+  isPlainText = true
+  notAlternative = true
+
+[outputs]
+  home = ['HTML', 'RSS', 'TXT']
+  section = ['HTML', 'RSS', 'TXT']
+  taxonomy = ['HTML', 'RSS', 'TXT']
+  term = ['HTML', 'RSS', 'TXT']
+  page = ['HTML', 'TXT']

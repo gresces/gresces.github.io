@@ -1,0 +1,11 @@
+{{- $home := site.Home.RelPermalink -}}
+{{ site.Title }} — ./
+{{ site.Params.description }}
+
+{{ range site.RegularPages }}{{ .Date.Format "2006-01-02" }}  {{ .Title }}
+{{ strings.TrimPrefix $home .RelPermalink }}
+
+{{ end -}}
+Tags
+{{ range site.Taxonomies.tags.Alphabetical }}{{ .Page.LinkTitle }} ({{ .Count }}) — {{ strings.TrimPrefix $home .Page.RelPermalink }}
+{{ end -}}
