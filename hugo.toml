@@ -5,7 +5,7 @@ defaultContentLanguage = 'zh-cn'
 hasCJKLanguage = true
 theme = 'brutalist-web'
 enableRobotsTXT = true
-copyright = '© 2026 Gresces'
+copyright = '(c) 2026 Gresces'
 
 [params]
   description = 'Gresces 的博客'

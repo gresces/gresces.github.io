@@ -1,11 +1,11 @@
 name = 'brutalist-web'
 license = 'MIT'
 licenselink = 'https://opensource.org/licenses/MIT'
-description = 'A dense, single-column brutalist blog theme: black and white, serif headings, visible borders, blue links.'
+description = 'A terminal-style blog theme: pixel monospace type, flat white/black surfaces, blue links, no card chrome.'
 homepage = 'https://gresces.github.io/'
 demosite = 'https://gresces.github.io/'
-tags = ['blog', 'minimal', 'brutalist', 'monochrome']
-features = ['blog', 'taxonomies', 'syntax highlighting', 'katex', 'table of contents']
+tags = ['blog', 'terminal', 'monospace', 'minimal', 'monochrome']
+features = ['blog', 'taxonomies', 'syntax highlighting', 'katex', 'table of contents', 'dark mode', 'plain text output']
 min_version = '0.146'
 
 [author]

@@ -1,6 +1,6 @@
 # Gresces Blog (Hugo workspace)
 
-Hugo 工作区，使用本地主题 `themes/brutalist-web`（风格来源：[StyleKit — 网页粗野主义](https://www.stylekit.top/zh/styles/brutalist-web)）。
+Hugo 工作区，使用本地终端风格主题 `themes/brutalist-web`（OpenTUI 风格：Departure Mono 等宽字体、纯白/纯黑、无卡片边框、蓝色链接）。
 
 ## 结构
 
@@ -8,7 +8,7 @@ Hugo 工作区，使用本地主题 `themes/brutalist-web`（风格来源：[Sty
 hugo.toml                 # 站点配置（baseURL / 菜单 / goldmark / chroma）
 archetypes/default.md     # hugo new 模板
 content/posts/<slug>/     # 每篇文章一个 page bundle，index.md + 文章内图片
-themes/brutalist-web/     # 主题：layouts / assets/css / static/katex
+themes/brutalist-web/     # 主题：layouts / assets/css / static/{fonts,katex}
 ```
 
 ## 本地预览
@@ -22,7 +22,7 @@ hugo                  # 构建到 public/
 
 ## 主题
 
-页头右侧提供 `[dark]` / `[bright]` 切换；选择写入 `localStorage`，首次访问跟随系统配色。
+终端风格：`Departure Mono` 等宽字体、14px/1.6、36rem 单栏、无卡片边框；仅代码与表格保留 1px 线。页头右侧提供 `[dark]` / `[bright]` 切换，选择写入 `localStorage`，首次访问跟随系统配色。
 
 ## 部署
 
