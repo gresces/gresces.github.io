@@ -39,7 +39,14 @@
 
 html {
   background: var(--bg);
+  scrollbar-gutter: stable;
   scrollbar-color: var(--muted) transparent;
+}
+
+@supports not (scrollbar-gutter: stable) {
+  html {
+    overflow-y: scroll;
+  }
 }
 
 body {
